@@ -39,10 +39,11 @@ if len(passages) > 3000:
     passages = passages[:3000]
 st.metric("Searchable passages", len(passages))
 st.caption("Try asking about annual leave, IT incidents, or office hours.")
+top_k = st.slider("Maximum evidence passages", 1, 5, 3)
 question = st.text_input("Ask about the documents", "How many annual leave days do employees receive?", max_chars=500)
 if st.button("Find evidence", type="primary"):
     try:
-        hits = Index(passages).search(question)
+        hits = Index(passages).search(question, k=top_k)
     except ValueError:
         hits = []
     if not hits:
@@ -56,7 +57,8 @@ if st.button("Find evidence", type="primary"):
             except Exception:
                 st.warning("Local generation unavailable. Check that Ollama is running and the model is installed.")
         st.subheader("Retrieved evidence")
+        st.caption("Ranked by combined word and character similarity; results can include irrelevant passages.")
         for i,(passage, score) in enumerate(hits,1):
-            with st.expander(f"[{i}] {passage.source} • page {passage.page} • similarity {score:.2f}", expanded=i==1):
+            with st.expander(f"[{i}] {passage.source} • page {passage.page} • retrieval score {score:.2f}", expanded=i==1):
                 st.text(passage.text)
         st.caption("Similarity is not answer confidence. Verify evidence and any generated answers against the original documents.")

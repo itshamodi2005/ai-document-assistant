@@ -34,9 +34,19 @@ python -m streamlit run app.py
 
 ## Architecture
 
-PDF/TXT extraction → overlapping passages → TF-IDF index → cosine similarity retrieval → optional local LLM answer with numbered source references.
+PDF/TXT extraction → overlapping passages → word and character TF-IDF indexes → weighted cosine similarity retrieval → optional local LLM answer with numbered source references.
 
 Retrieval is lexical rather than neural. Similarity scores are not calibrated confidence estimates. The local model may hallucinate or follow malicious text, so verify references against the original sources. Scanned PDFs require OCR first.
+
+## Retrieval evaluation
+
+The public search combines word-level TF-IDF (70%, with English stop words removed) and character n-grams (30%) to help with spelling variation. A heuristic minimum evidence filter may reject some queries; it does not prove that a question is answerable. Users can select the maximum number of passages.
+
+A transparent, small fictional regression suite compares the original word-only baseline with the combined method across 16 answerable and three unsupported queries. It reports hit@1, hit@3, MRR@3 and unsupported-query rejection. The questions were authored alongside the method and are not an independent benchmark.
+
+```bash
+python retrieval_benchmark.py
+```
 
 ## Tests
 

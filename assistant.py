@@ -33,7 +33,7 @@ def read_document(file):
         return chunk_pages([p.extract_text() or "" for p in reader.pages], file.name)
     return chunk_pages([file.getvalue().decode("utf-8-sig")], file.name)
 
-class Index:
+class BaselineIndex:
     def __init__(self, passages):
         if not passages:
             raise ValueError("No searchable text found.")
@@ -48,6 +48,37 @@ class Index:
         scores = cosine_similarity(query, self.matrix)[0]
         ranked = sorted(range(len(scores)), key=lambda i: -scores[i])
         return [(self.passages[i], float(scores[i])) for i in ranked[:k] if scores[i] > 0.02]
+
+class Index:
+    """Combine word and character TF-IDF; lexical, not semantic retrieval."""
+    def __init__(self, passages):
+        if not passages:
+            raise ValueError("No searchable text found.")
+        self.passages = passages
+        texts = [p.text for p in passages]
+        self.words = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
+        self.chars = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, min_df=1)
+        try:
+            self.word_matrix = self.words.fit_transform(texts)
+        except ValueError:
+            self.word_matrix = None
+        self.char_matrix = self.chars.fit_transform(texts)
+
+    def search(self, question, k=5):
+        if not question.strip() or k <= 0:
+            return []
+        # Do not let stop-word-only questions match incidental character fragments.
+        if not self.words.build_analyzer()(question):
+            return []
+        char_scores = cosine_similarity(self.chars.transform([question]), self.char_matrix)[0]
+        if self.word_matrix is None:
+            word_scores = char_scores * 0
+        else:
+            word_scores = cosine_similarity(self.words.transform([question]), self.word_matrix)[0]
+        scores = .7 * word_scores + .3 * char_scores
+        ranked = sorted(range(len(scores)), key=lambda i: -scores[i])
+        return [(self.passages[i], float(scores[i])) for i in ranked
+                if word_scores[i] >= .06 or char_scores[i] >= .24][:k]
 
 def answer_local(question, hits, model="llama3.2"):
     if not hits:
