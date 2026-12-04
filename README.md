@@ -1,23 +1,38 @@
 # Document Intelligence Assistant
 
-An AI-assisted learning project exploring document retrieval and optional local retrieval-augmented generation (RAG). Search uploaded PDF and TXT documents, inspect page-level evidence, and optionally ask a locally hosted language model to synthesize an answer.
+AI-assisted learning project exploring document retrieval and optional retrieval-augmented generation (RAG). Search PDF and TXT documents, inspect page-level evidence, and optionally use a locally hosted language model.
+
+## Public demo scope
+
+Evidence retrieval works without an API key. The public deployment does not run a language model. Only use fictional or non-sensitive files: uploads are processed on the hosting server. There are limits of five files, 10 MB per file, 200 pages per PDF and 3,000 searchable passages. No authentication or production document access controls are provided.
 
 ## Run locally
 
-Requires Python 3.10+.
+Python 3.11 recommended.
 
 ```bash
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Search works without a language model or API key. To enable generation, install [Ollama](https://ollama.com), run it on the same host, and download an available model (the interface defaults to llama3.2).
+For optional local generation, install [Ollama](https://ollama.com), run it on the same host, download a supported model (default: llama3.2), and enable the local integration:
+
+Linux/macOS:
+```bash
+ENABLE_LOCAL_LLM=1 python -m streamlit run app.py
+```
+
+Windows PowerShell:
+```powershell
+$env:ENABLE_LOCAL_LLM="1"
+python -m streamlit run app.py
+```
 
 ## Architecture
 
 PDF/TXT extraction → overlapping passages → TF-IDF index → cosine similarity retrieval → optional local LLM answer with numbered source references.
 
-The retrieval stage is lexical, not a neural embedding model. Document text is treated as untrusted evidence. The model may still hallucinate or follow malicious text, so references must be checked manually. Scanned PDFs require external OCR. This prototype does not implement authentication or production document access controls. Use only non-sensitive documents on shared deployments.
+Retrieval is lexical rather than neural. Similarity scores are not calibrated confidence estimates. The local model may hallucinate or follow malicious text, so verify references against the original sources. Scanned PDFs require OCR first.
 
 ## Tests
 
@@ -25,4 +40,4 @@ The retrieval stage is lexical, not a neural embedding model. Document text is t
 python -m unittest discover -s tests -v
 ```
 
-Includes a fictional handbook for demonstration. Tests cover page references, retrieval, empty input and no-evidence behavior. Local LLM integration requires a separate running Ollama instance and is not covered by offline tests.
+Unit tests cover page references, retrieval, empty input and no-evidence behavior. A Streamlit smoke test exercises the fictional handbook and evidence retrieval. Local LLM integration requires a separate Ollama instance and is not covered by offline tests.
