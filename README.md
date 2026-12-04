@@ -1,5 +1,9 @@
 # Document Intelligence Assistant
 
+**[Live demo — document evidence retrieval](https://mohamad-document-assistant.streamlit.app/)** (free host may need to wake up).
+
+[![Tests](https://github.com/itshamodi2005/ai-document-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/itshamodi2005/ai-document-assistant/actions/workflows/tests.yml)
+
 AI-assisted learning project exploring document retrieval and optional retrieval-augmented generation (RAG). Search PDF and TXT documents, inspect page-level evidence, and optionally use a locally hosted language model.
 
 ## Public demo scope
